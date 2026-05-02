@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vocabulary Practice — 20 Words</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0d0f;
+    --surface: #16161a;
+    --surface2: #1e1e24;
+    --border: rgba(255,255,255,0.08);
+    --accent: #7c6dff;
+    --accent2: #ff6d8a;
+    --accent3: #6dffb8;
+    --text: #f0f0f5;
+    --muted: #8888aa;
+    --correct: #6dffb8;
+    --wrong: #ff6d8a;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: 'DM Sans', sans-serif; min-height: 100vh; overflow-x: hidden; }
+  body::before { content:''; position:fixed; top:-40%; left:-20%; width:60%; height:60%; background: radial-gradient(ellipse, rgba(124,109,255,0.12) 0%, transparent 70%); pointer-events:none; z-index:0; }
+  body::after { content:''; position:fixed; bottom:-30%; right:-10%; width:50%; height:50%; background: radial-gradient(ellipse, rgba(255,109,138,0.08) 0%, transparent 70%); pointer-events:none; z-index:0; }
+
+  .wrap { max-width: 680px; margin: 0 auto; padding: 2rem 1.25rem 4rem; position: relative; z-index:1; }
+
+  /* Header */
+  .site-header { text-align: center; margin-bottom: 3rem; }
+  .site-header h1 { font-family: 'Syne', sans-serif; font-size: clamp(1.6rem, 5vw, 2.4rem); font-weight: 800; letter-spacing: -0.02em; background: linear-gradient(135deg, var(--accent), var(--accent2)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+  .site-header p { color: var(--muted); font-size: 0.9rem; margin-top: 0.5rem; }
+
+  /* Stage tracker */
+  .stage-track { display: flex; gap: 0; margin-bottom: 2.5rem; border-radius: 12px; overflow: hidden; border: 1px solid var(--border); }
+  .stage-step { flex: 1; padding: 0.7rem 0.5rem; text-align: center; font-size: 0.72rem; font-family: 'Syne', sans-serif; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); background: var(--surface); transition: all 0.3s; border-right: 1px solid var(--border); }
+  .stage-step:last-child { border-right: none; }
+  .stage-step.active { background: var(--surface2); color: var(--accent); }
+  .stage-step.done { background: rgba(109,255,184,0.06); color: var(--correct); }
+  .stage-step .stage-icon { display: block; font-size: 1rem; margin-bottom: 2px; }
+
+  /* Screen */
+  .screen { display: none; animation: fadeUp 0.4s ease; }
+  .screen.active { display: block; }
+  @keyframes fadeUp { from { opacity:0; transform: translateY(16px); } to { opacity:1; transform: translateY(0); } }
+
+  /* Card */
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 1.5rem; margin-bottom: 1rem; }
+  .card-label { font-size: 0.72rem; font-family: 'Syne', sans-serif; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-bottom: 0.75rem; }
+
+  /* Progress */
+  .prog-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem; }
+  .prog-label { font-size: 0.8rem; color: var(--muted); }
+  .prog-bar { height: 4px; background: var(--surface2); border-radius: 99px; margin-bottom: 1.5rem; overflow: hidden; }
+  .prog-fill { height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent2)); border-radius: 99px; transition: width 0.4s cubic-bezier(.4,0,.2,1); }
+
+  /* Question */
+  .q-word { font-family: 'Syne', sans-serif; font-size: clamp(1.4rem, 4vw, 2rem); font-weight: 700; color: var(--accent); margin-bottom: 0.25rem; }
+  .q-sentence { font-size: 1.1rem; line-height: 1.7; color: var(--text); }
+  .q-blank { display: inline-block; min-width: 100px; border-bottom: 2px solid var(--accent); color: transparent; }
+  .q-meaning { font-size: 1.2rem; color: var(--text); font-weight: 500; }
+
+  /* Options */
+  .opts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 1rem; }
+  .opt { padding: 0.9rem 1rem; border: 1px solid var(--border); border-radius: 10px; background: var(--surface2); color: var(--text); font-size: 0.88rem; cursor: pointer; text-align: left; line-height: 1.4; transition: all 0.15s; font-family: 'DM Sans', sans-serif; }
+  .opt:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+  .opt.correct { border-color: var(--correct); background: rgba(109,255,184,0.08); color: var(--correct); }
+  .opt.wrong { border-color: var(--wrong); background: rgba(255,109,138,0.08); color: var(--wrong); }
+  .opt:disabled { cursor: default; }
+
+  /* Input */
+  .inp { width: 100%; padding: 0.85rem 1rem; border: 1px solid var(--border); border-radius: 10px; background: var(--surface2); color: var(--text); font-size: 1rem; font-family: 'DM Sans', sans-serif; outline: none; transition: border-color 0.2s; }
+  .inp:focus { border-color: var(--accent); }
+  .inp.correct { border-color: var(--correct); }
+  .inp.wrong { border-color: var(--wrong); }
+
+  /* Feedback */
+  .fb { padding: 0.85rem 1rem; border-radius: 10px; font-size: 0.9rem; margin: 0.75rem 0; line-height: 1.5; }
+  .fb.correct { background: rgba(109,255,184,0.08); color: var(--correct); border: 1px solid rgba(109,255,184,0.2); }
+  .fb.wrong { background: rgba(255,109,138,0.08); color: var(--wrong); border: 1px solid rgba(255,109,138,0.2); }
+
+  /* Buttons */
+  .btn { display: inline-flex; align-items: center; gap: 6px; padding: 0.75rem 1.5rem; border-radius: 10px; font-family: 'Syne', sans-serif; font-size: 0.85rem; font-weight: 600; letter-spacing: 0.03em; cursor: pointer; transition: all 0.15s; border: 1px solid transparent; }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:hover { background: #6657e8; transform: translateY(-1px); }
+  .btn-ghost { background: transparent; border-color: var(--border); color: var(--text); }
+  .btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+  .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+
+  /* Score badge */
+  .score-badge { font-size: 0.8rem; color: var(--muted); font-family: 'Syne', sans-serif; }
+  .score-badge span { color: var(--correct); }
+  .score-badge span.w { color: var(--wrong); }
+
+  /* Match */
+  .match-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 1rem; }
+  .match-col { display: flex; flex-direction: column; gap: 8px; }
+  .match-item { padding: 0.75rem 1rem; border: 1px solid var(--border); border-radius: 10px; background: var(--surface2); font-size: 0.85rem; cursor: pointer; text-align: center; line-height: 1.4; transition: all 0.2s; color: var(--text); }
+  .match-item:hover { border-color: var(--accent); color: var(--accent); }
+  .match-item.selected { border-color: var(--accent); background: rgba(124,109,255,0.12); color: var(--accent); transform: scale(1.02); }
+  .match-item.hit { border-color: var(--correct); background: rgba(109,255,184,0.08); color: var(--correct); cursor: default; pointer-events: none; }
+  .match-item.miss { border-color: var(--wrong); background: rgba(255,109,138,0.08); color: var(--wrong); animation: shake 0.3s ease; }
+  @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-6px)} 75%{transform:translateX(6px)} }
+  .match-miss-count { font-size: 0.78rem; color: var(--muted); text-align: right; margin-bottom: 0.5rem; }
+
+  /* Intro screen */
+  .intro-hero { text-align: center; padding: 2rem 0 1rem; }
+  .intro-hero h2 { font-family: 'Syne', sans-serif; font-size: 1.8rem; font-weight: 800; margin-bottom: 0.75rem; }
+  .intro-hero p { color: var(--muted); line-height: 1.7; max-width: 480px; margin: 0 auto 1.5rem; }
+  .mode-pills { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-bottom: 2rem; }
+  .mode-pill { padding: 0.5rem 1rem; border-radius: 99px; background: var(--surface2); border: 1px solid var(--border); font-size: 0.8rem; font-family: 'Syne', sans-serif; color: var(--muted); }
+  .mode-pill.active-pill { background: rgba(124,109,255,0.15); border-color: var(--accent); color: var(--accent); }
+
+  /* Result */
+  .result-hero { text-align: center; padding: 1.5rem 0 1rem; }
+  .result-hero .big-emoji { font-size: 3rem; margin-bottom: 0.75rem; display: block; }
+  .result-hero h2 { font-family: 'Syne', sans-serif; font-size: 1.6rem; font-weight: 800; margin-bottom: 0.5rem; }
+  .stats-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 1.25rem 0; }
+  .stat-box { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 1rem; text-align: center; }
+  .stat-num { font-family: 'Syne', sans-serif; font-size: 1.8rem; font-weight: 700; }
+  .stat-lbl { font-size: 0.72rem; color: var(--muted); margin-top: 2px; }
+  .stat-num.c { color: var(--correct); }
+  .stat-num.w { color: var(--wrong); }
+  .stat-num.p { color: var(--accent); }
+
+  .word-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0.75rem 0; }
+  .chip { padding: 4px 12px; border-radius: 99px; font-size: 0.78rem; font-family: 'Syne', sans-serif; }
+  .chip.ok { background: rgba(109,255,184,0.1); color: var(--correct); border: 1px solid rgba(109,255,184,0.2); }
+  .chip.fail { background: rgba(255,109,138,0.1); color: var(--wrong); border: 1px solid rgba(255,109,138,0.2); }
+
+  /* Final report */
+  .report-box { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 1.5rem; margin: 1rem 0; white-space: pre-wrap; font-family: 'DM Mono', monospace, 'DM Sans', sans-serif; font-size: 0.82rem; line-height: 1.8; color: var(--text); max-height: 320px; overflow-y: auto; }
+  .copy-btn { background: var(--accent2); color: #fff; border: none; }
+  .copy-btn:hover { background: #e8557a; }
+  .copy-success { color: var(--correct); font-size: 0.82rem; margin-left: 8px; opacity: 0; transition: opacity 0.3s; }
+  .copy-success.show { opacity: 1; }
+
+  /* Transition overlay */
+  .stage-transition { position: fixed; inset: 0; background: var(--bg); display: flex; align-items: center; justify-content: center; z-index: 999; opacity: 0; pointer-events: none; transition: opacity 0.3s; }
+  .stage-transition.show { opacity: 1; pointer-events: all; }
+  .st-inner { text-align: center; }
+  .st-inner h2 { font-family: 'Syne', sans-serif; font-size: 2rem; font-weight: 800; color: var(--accent); }
+  .st-inner p { color: var(--muted); margin-top: 0.5rem; }
+  @media(max-width:480px) { .opts { grid-template-columns: 1fr; } .match-grid { grid-template-columns: 1fr 1fr; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="site-header">
+    <h1>Vocabulary Practice</h1>
+    <p>20 kelime · 4 etkinlik · 1 rapor</p>
+  </div>
+
+  <!-- Stage tracker -->
+  <div class="stage-track">
+    <div class="stage-step active" id="st-0"><span class="stage-icon">🔤</span>MCQ</div>
+    <div class="stage-step" id="st-1"><span class="stage-icon">✏️</span>Boşluk</div>
+    <div class="stage-step" id="st-2"><span class="stage-icon">🔗</span>Eşleştir</div>
+    <div class="stage-step" id="st-3"><span class="stage-icon">🎯</span>Yazım</div>
+    <div class="stage-step" id="st-4"><span class="stage-icon">📋</span>Rapor</div>
+  </div>
+
+  <!-- INTRO -->
+  <div id="intro" class="screen active">
+    <div class="intro-hero">
+      <h2>Hazır mısın? 🚀</h2>
+      <p>4 farklı etkinliği sırayla tamamlayacaksın. Hepsini bitirince hocana göndermek için özel bir rapor çıkacak!</p>
+      <div class="mode-pills">
+        <span class="mode-pill active-pill">① Çoktan Seçmeli</span>
+        <span class="mode-pill">② Boşluk Doldur</span>
+        <span class="mode-pill">③ Eşleştirme</span>
+        <span class="mode-pill">④ Yazım Testi</span>
+      </div>
+      <button class="btn btn-primary" onclick="startStage(0)">Başlayalım →</button>
+    </div>
+  </div>
+
+  <!-- MCQ -->
+  <div id="mcq-screen" class="screen">
+    <div class="card">
+      <div class="card-label">Etkinlik 1 / 4 — Çoktan Seçmeli</div>
+      <div class="prog-row">
+        <span class="prog-label" id="mcq-qnum"></span>
+        <span class="score-badge"><span id="mcq-c">0</span> doğru · <span class="w" id="mcq-w">0</span> yanlış</span>
+      </div>
+      <div class="prog-bar"><div class="prog-fill" id="mcq-prog" style="width:0%"></div></div>
+      <div class="card-label">Bu kelimenin anlamı nedir?</div>
+      <div class="q-word" id="mcq-word"></div>
+    </div>
+    <div class="opts" id="mcq-opts"></div>
+    <div id="mcq-fb" class="fb" style="display:none"></div>
+    <div class="btn-row">
+      <button class="btn btn-primary" id="mcq-next" style="display:none" onclick="nextMcq()">Sonraki →</button>
+    </div>
+  </div>
+
+  <!-- FILL -->
+  <div id="fill-screen" class="screen">
+    <div class="card">
+      <div class="card-label">Etkinlik 2 / 4 — Boşluk Doldur</div>
+      <div class="prog-row">
+        <span class="prog-label" id="fill-qnum"></span>
+        <span class="score-badge"><span id="fill-c">0</span> doğru · <span class="w" id="fill-w">0</span> yanlış</span>
+      </div>
+      <div class="prog-bar"><div class="prog-fill" id="fill-prog" style="width:0%"></div></div>
+      <div class="card-label">Cümledeki boşluğa doğru kelimeyi yaz</div>
+      <div class="q-sentence" id="fill-sent"></div>
+    </div>
+    <input class="inp" id="fill-inp" placeholder="Kelimeyi buraya yaz..." onkeydown="if(event.key==='Enter')checkFill()" style="margin-bottom:0.75rem" />
+    <div id="fill-fb" class="fb" style="display:none"></div>
+    <div class="btn-row">
+      <button class="btn btn-primary" id="fill-check" onclick="checkFill()">Kontrol Et</button>
+      <button class="btn btn-ghost" id="fill-next" style="display:none" onclick="nextFill()">Sonraki →</button>
+    </div>
+  </div>
+
+  <!-- MATCH -->
+  <div id="match-screen" class="screen">
+    <div class="card">
+      <div class="card-label">Etkinlik 3 / 4 — Eşleştirme</div>
+      <div class="prog-row">
+        <span class="prog-label" id="match-info">20 çifti eşleştir</span>
+        <span class="score-badge"><span id="match-c">0</span> / 20 eşleşti</span>
+      </div>
+      <div class="prog-bar"><div class="prog-fill" id="match-prog" style="width:0%"></div></div>
+    </div>
+    <div class="match-miss-count" id="match-miss-lbl"></div>
+    <div class="match-grid">
+      <div class="match-col" id="match-words"></div>
+      <div class="match-col" id="match-defs"></div>
+    </div>
+    <div id="match-fb" class="fb" style="display:none"></div>
+  </div>
+
+  <!-- SPELL -->
+  <div id="spell-screen" class="screen">
+    <div class="card">
+      <div class="card-label">Etkinlik 4 / 4 — Yazım Testi</div>
+      <div class="prog-row">
+        <span class="prog-label" id="spell-qnum"></span>
+        <span class="score-badge"><span id="spell-c">0</span> doğru · <span class="w" id="spell-w">0</span> yanlış</span>
+      </div>
+      <div class="prog-bar"><div class="prog-fill" id="spell-prog" style="width:0%"></div></div>
+      <div class="card-label">Bu Türkçe anlamın İngilizcesini yaz</div>
+      <div class="q-meaning" id="spell-meaning"></div>
+    </div>
+    <input class="inp" id="spell-inp" placeholder="İngilizce kelimeyi yaz..." onkeydown="if(event.key==='Enter')checkSpell()" style="margin:0.75rem 0" />
+    <div id="spell-fb" class="fb" style="display:none"></div>
+    <div class="btn-row">
+      <button class="btn btn-primary" id="spell-check" onclick="checkSpell()">Kontrol Et</button>
+      <button class="btn btn-ghost" id="spell-next" style="display:none" onclick="nextSpell()">Sonraki →</button>
+    </div>
+  </div>
+
+  <!-- FINAL REPORT -->
+  <div id="report-screen" class="screen">
+    <div class="result-hero">
+      <span class="big-emoji" id="rep-emoji">🏆</span>
+      <h2 id="rep-title"></h2>
+      <p id="rep-msg" style="color:var(--muted);font-size:0.9rem"></p>
+    </div>
+    <div style="font-family:'Syne',sans-serif;font-size:0.72rem;letter-spacing:0.08em;text-transform:uppercase;color:var(--muted);margin-bottom:0.5rem">Özet</div>
+    <div class="stats-row" id="rep-stats"></div>
+    <div style="font-family:'Syne',sans-serif;font-size:0.72rem;letter-spacing:0.08em;text-transform:uppercase;color:var(--muted);margin:1rem 0 0.5rem">Kelime Durumu</div>
+    <div class="word-chips" id="rep-chips"></div>
+    <hr style="border:none;border-top:1px solid var(--border);margin:1.5rem 0">
+    <div style="font-family:'Syne',sans-serif;font-size:0.72rem;letter-spacing:0.08em;text-transform:uppercase;color:var(--muted);margin-bottom:0.75rem">📋 Hocana Gönder</div>
+    <p style="font-size:0.85rem;color:var(--muted);margin-bottom:0.75rem">Aşağıdaki raporu kopyalayıp hocana WhatsApp, e-posta ya da herhangi bir uygulama üzerinden gönderebilirsin!</p>
+    <div class="report-box" id="rep-text"></div>
+    <div class="btn-row" style="margin-top:1rem">
+      <button class="btn copy-btn" onclick="copyReport()">📋 Raporu Kopyala</button>
+      <span class="copy-success" id="copy-ok">✓ Kopyalandı!</span>
+    </div>
+  </div>
+</div>
+
+<!-- Stage transition overlay -->
+<div class="stage-transition" id="stage-overlay">
+  <div class="st-inner">
+    <h2 id="st-title"></h2>
+    <p id="st-sub"></p>
+  </div>
+</div>
+
+<script>
+const WORDS = [
+  { w:"curious", tr:"meraklı", ex:"The ___ cat looked into every corner of the room.", def:"wanting to know or learn about something" },
+  { w:"annoyed", tr:"sinirlenmiş / rahatsız", ex:"She was ___ because the music was too loud.", def:"slightly angry or irritated" },
+  { w:"determined", tr:"kararlı", ex:"He was ___ to finish the race no matter what.", def:"having a strong will to do something" },
+  { w:"strict", tr:"katı / sert (kural konusunda)", ex:"Our ___ teacher never allowed late homework.", def:"demanding that rules are obeyed" },
+  { w:"innocent", tr:"masum", ex:"The ___ child didn't know she had done anything wrong.", def:"not guilty; pure and harmless" },
+  { w:"blind", tr:"kör", ex:"He was ___ in one eye after the accident.", def:"unable to see" },
+  { w:"deaf", tr:"sağır", ex:"She is ___ but communicates with sign language.", def:"unable to hear" },
+  { w:"violent", tr:"şiddetli / saldırgan", ex:"The ___ storm knocked down several trees.", def:"using great force that causes harm" },
+  { w:"behavior", tr:"davranış", ex:"His ___ in class improved after the talk.", def:"the way someone acts or conducts themselves" },
+  { w:"invention", tr:"icat / buluş", ex:"The telephone was a remarkable ___.", def:"something newly created or designed" },
+  { w:"mysterious", tr:"gizemli", ex:"There was a ___ noise coming from the attic.", def:"strange and not easily explained" },
+  { w:"embarrassed", tr:"utanmış / mahcup", ex:"She felt ___ when she tripped in front of everyone.", def:"feeling self-conscious or ashamed" },
+  { w:"prediction", tr:"tahmin / öngörü", ex:"His ___ about the weather turned out to be correct.", def:"a statement about what will happen in the future" },
+  { w:"experienced", tr:"deneyimli / tecrübeli", ex:"We need an ___ pilot for this flight.", def:"having skill from doing something for a long time" },
+  { w:"less", tr:"daha az", ex:"Try to eat ___ sugar if you want to be healthier.", def:"a smaller amount of something" },
+  { w:"sense of humor", tr:"mizah anlayışı", ex:"A good ___ can make difficult situations easier.", def:"the ability to find things funny" },
+  { w:"argue", tr:"tartışmak", ex:"They always ___ about which movie to watch.", def:"to disagree with someone in words" },
+  { w:"pull out a tooth", tr:"diş çektirmek", ex:"The dentist had to ___ because it was badly infected.", def:"to remove a tooth from the mouth" },
+  { w:"high fever", tr:"yüksek ateş", ex:"The child had a ___ and needed to go to hospital.", def:"body temperature much higher than normal" },
+  { w:"suffer", tr:"acı çekmek", ex:"Millions of people ___ from lack of clean water.", def:"to experience pain or difficulty" }
+];
+
+function shuffle(arr){ return [...arr].sort(()=>Math.random()-0.5); }
+function show(id){ document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active')); document.getElementById(id).classList.add('active'); }
+function updateStage(n){
+  for(let i=0;i<5;i++){
+    const el=document.getElementById('st-'+i);
+    el.className='stage-step'+(i<n?' done':i===n?' active':'');
+  }
+}
+
+// Per-stage tracking
+const stageData = { mcq:{correct:0,wrong:0,missed:[]}, fill:{correct:0,wrong:0,missed:[]}, match:{correct:0,wrong:0,missed:[]}, spell:{correct:0,wrong:0,missed:[]} };
+
+function startStage(n){
+  const stages=[null,'mcq','fill','match','spell','report'];
+  const names=['','Çoktan Seçmeli','Boşluk Doldur','Eşleştirme','Yazım Testi','Rapor'];
+  const subs=['','Kelimenin anlamını 4 seçenek arasından bul','Cümledeki boşluğu doldur','Kelime ile anlamını eşleştir','Türkçe anlamdan İngilizce yaz','Sonuçlar hazırlanıyor...'];
+  updateStage(n);
+  if(n===0){ show('mcq-screen'); initMcq(); return; }
+  const ov=document.getElementById('stage-overlay');
+  document.getElementById('st-title').textContent=names[n+1]||'Rapor';
+  document.getElementById('st-sub').textContent=subs[n+1]||'';
+  ov.classList.add('show');
+  setTimeout(()=>{
+    ov.classList.remove('show');
+    if(n===1){ show('fill-screen'); initFill(); }
+    else if(n===2){ show('match-screen'); initMatch(); }
+    else if(n===3){ show('spell-screen'); initSpell(); }
+    else if(n===4){ show('report-screen'); buildReport(); }
+  }, 1200);
+}
+
+// ─── MCQ ───
+let mcqQ=[], mcqIdx=0;
+function initMcq(){
+  stageData.mcq={correct:0,wrong:0,missed:[]};
+  mcqQ=shuffle(WORDS); mcqIdx=0;
+  loadMcq();
+}
+function loadMcq(){
+  const q=mcqQ[mcqIdx];
+  document.getElementById('mcq-qnum').textContent=`Soru ${mcqIdx+1} / ${mcqQ.length}`;
+  document.getElementById('mcq-prog').style.width=`${(mcqIdx/mcqQ.length)*100}%`;
+  document.getElementById('mcq-word').textContent=q.w;
+  document.getElementById('mcq-fb').style.display='none';
+  document.getElementById('mcq-next').style.display='none';
+  const wrongs=shuffle(WORDS.filter(x=>x.w!==q.w)).slice(0,3).map(x=>x.def);
+  const opts=shuffle([q.def,...wrongs]);
+  const cont=document.getElementById('mcq-opts');
+  cont.innerHTML='';
+  opts.forEach(o=>{
+    const b=document.createElement('button');
+    b.className='opt'; b.textContent=o;
+    b.onclick=()=>checkMcq(b,o,q);
+    cont.appendChild(b);
+  });
+}
+function checkMcq(btn,chosen,q){
+  document.querySelectorAll('.opt').forEach(b=>{b.disabled=true; if(b.textContent===q.def)b.classList.add('correct');});
+  const fb=document.getElementById('mcq-fb');
+  if(chosen===q.def){ btn.classList.add('correct'); stageData.mcq.correct++; }
+  else{ btn.classList.add('wrong'); stageData.mcq.wrong++; stageData.mcq.missed.push(q.w); }
+  document.getElementById('mcq-c').textContent=stageData.mcq.correct;
+  document.getElementById('mcq-w').textContent=stageData.mcq.wrong;
+  fb.className='fb '+(chosen===q.def?'correct':'wrong');
+  fb.textContent=(chosen===q.def?`✓ Harika! "${q.w}" → ${q.tr}`:`✗ Yanlış. Doğru cevap: "${q.def}" (${q.tr})`);
+  fb.style.display='block';
+  document.getElementById('mcq-next').style.display='inline-flex';
+}
+function nextMcq(){ mcqIdx++; if(mcqIdx>=mcqQ.length) startStage(1); else loadMcq(); }
+
+// ─── FILL ───
+let fillQ=[], fillIdx=0;
+function initFill(){
+  stageData.fill={correct:0,wrong:0,missed:[]};
+  fillQ=shuffle(WORDS); fillIdx=0;
+  loadFill();
+}
+function loadFill(){
+  const q=fillQ[fillIdx];
+  document.getElementById('fill-qnum').textContent=`Soru ${fillIdx+1} / ${fillQ.length}`;
+  document.getElementById('fill-prog').style.width=`${(fillIdx/fillQ.length)*100}%`;
+  document.getElementById('fill-sent').innerHTML=q.ex.replace('___','<span class="q-blank">___</span>');
+  const inp=document.getElementById('fill-inp');
+  inp.value=''; inp.disabled=false; inp.className='inp';
+  document.getElementById('fill-fb').style.display='none';
+  document.getElementById('fill-check').style.display='inline-flex';
+  document.getElementById('fill-next').style.display='none';
+  setTimeout(()=>inp.focus(),100);
+}
+function checkFill(){
+  const q=fillQ[fillIdx];
+  const val=document.getElementById('fill-inp').value.trim().toLowerCase();
+  const ans=q.w.toLowerCase();
+  document.getElementById('fill-inp').disabled=true;
+  document.getElementById('fill-check').style.display='none';
+  document.getElementById('fill-next').style.display='inline-flex';
+  const ok=val===ans;
+  document.getElementById('fill-inp').classList.add(ok?'correct':'wrong');
+  if(ok){ stageData.fill.correct++; } else { stageData.fill.wrong++; stageData.fill.missed.push(q.w); }
+  document.getElementById('fill-c').textContent=stageData.fill.correct;
+  document.getElementById('fill-w').textContent=stageData.fill.wrong;
+  const fb=document.getElementById('fill-fb');
+  fb.className='fb '+(ok?'correct':'wrong');
+  fb.textContent=ok?`✓ Doğru! "${q.w}" → ${q.tr}`:`✗ Yanlış. Doğru cevap: ${q.w} (${q.tr})`;
+  fb.style.display='block';
+}
+function nextFill(){ fillIdx++; if(fillIdx>=fillQ.length) startStage(2); else loadFill(); }
+
+// ─── MATCH ───
+let matchPool=[], matchSel={side:null,word:null,el:null}, matchMatched=0, matchMisses=0;
+function initMatch(){
+  stageData.match={correct:0,wrong:0,missed:[]};
+  matchPool=shuffle(WORDS); matchSel={side:null,word:null,el:null}; matchMatched=0; matchMisses=0;
+  document.getElementById('match-fb').style.display='none';
+  document.getElementById('match-miss-lbl').textContent='';
+  const wordOrder=shuffle(matchPool);
+  const defOrder=shuffle(matchPool);
+  const wCol=document.getElementById('match-words');
+  const dCol=document.getElementById('match-defs');
+  wCol.innerHTML=''; dCol.innerHTML='';
+  wordOrder.forEach(item=>{
+    const d=document.createElement('div');
+    d.className='match-item'; d.textContent=item.w;
+    d.dataset.word=item.w; d.dataset.side='word';
+    d.onclick=()=>handleMatch(d,'word',item.w);
+    wCol.appendChild(d);
+  });
+  defOrder.forEach(item=>{
+    const d=document.createElement('div');
+    d.className='match-item'; d.textContent=item.tr;
+    d.dataset.word=item.w; d.dataset.side='def';
+    d.onclick=()=>handleMatch(d,'def',item.w);
+    dCol.appendChild(d);
+  });
+  updateMatchProg();
+}
+function updateMatchProg(){
+  document.getElementById('match-c').textContent=matchMatched;
+  document.getElementById('match-prog').style.width=`${(matchMatched/20)*100}%`;
+}
+function handleMatch(el,side,word){
+  if(el.classList.contains('hit')) return;
+  const fb=document.getElementById('match-fb');
+  if(matchSel.side===null){
+    document.querySelectorAll('.match-item.selected').forEach(x=>x.classList.remove('selected'));
+    el.classList.add('selected');
+    matchSel={side,word,el};
+  } else {
+    if(matchSel.side===side){
+      document.querySelectorAll('.match-item.selected').forEach(x=>x.classList.remove('selected'));
+      el.classList.add('selected');
+      matchSel={side,word,el};
+      return;
+    }
+    const a=matchSel; const b={side,word,el};
+    document.querySelectorAll('.match-item.selected').forEach(x=>x.classList.remove('selected'));
+    matchSel={side:null,word:null,el:null};
+    if(a.word===b.word){
+      a.el.classList.add('hit'); b.el.classList.add('hit');
+      matchMatched++; stageData.match.correct++;
+      document.getElementById('match-c').textContent=matchMatched;
+      updateMatchProg();
+      fb.className='fb correct';
+      fb.textContent=`✓ "${a.word}" → ${WORDS.find(x=>x.w===a.word).tr}`;
+      fb.style.display='block';
+      if(matchMatched===20){ stageData.match.wrong=matchMisses; setTimeout(()=>startStage(3),600); }
+    } else {
+      matchMisses++;
+      stageData.match.missed.push(a.word);
+      a.el.classList.add('miss'); b.el.classList.add('miss');
+      fb.className='fb wrong';
+      fb.textContent=`✗ Eşleşmedi! Tekrar dene. (${matchMisses} hatalı deneme)`;
+      fb.style.display='block';
+      document.getElementById('match-miss-lbl').textContent=`Hatalı deneme: ${matchMisses}`;
+      setTimeout(()=>{ a.el.classList.remove('miss'); b.el.classList.remove('miss'); },500);
+    }
+  }
+}
+
+// ─── SPELL ───
+let spellQ=[], spellIdx=0;
+function initSpell(){
+  stageData.spell={correct:0,wrong:0,missed:[]};
+  spellQ=shuffle(WORDS); spellIdx=0;
+  loadSpell();
+}
+function loadSpell(){
+  const q=spellQ[spellIdx];
+  document.getElementById('spell-qnum').textContent=`Soru ${spellIdx+1} / ${spellQ.length}`;
+  document.getElementById('spell-prog').style.width=`${(spellIdx/spellQ.length)*100}%`;
+  document.getElementById('spell-meaning').textContent=q.tr;
+  const inp=document.getElementById('spell-inp');
+  inp.value=''; inp.disabled=false; inp.className='inp';
+  document.getElementById('spell-fb').style.display='none';
+  document.getElementById('spell-check').style.display='inline-flex';
+  document.getElementById('spell-next').style.display='none';
+  setTimeout(()=>inp.focus(),100);
+}
+function checkSpell(){
+  const q=spellQ[spellIdx];
+  const val=document.getElementById('spell-inp').value.trim().toLowerCase();
+  const ans=q.w.toLowerCase();
+  document.getElementById('spell-inp').disabled=true;
+  document.getElementById('spell-check').style.display='none';
+  document.getElementById('spell-next').style.display='inline-flex';
+  const ok=val===ans;
+  document.getElementById('spell-inp').classList.add(ok?'correct':'wrong');
+  if(ok){ stageData.spell.correct++; } else { stageData.spell.wrong++; stageData.spell.missed.push(q.w); }
+  document.getElementById('spell-c').textContent=stageData.spell.correct;
+  document.getElementById('spell-w').textContent=stageData.spell.wrong;
+  const fb=document.getElementById('spell-fb');
+  fb.className='fb '+(ok?'correct':'wrong');
+  fb.textContent=ok?`✓ Doğru! "${q.w}"`:`✗ Yanlış. Doğru yazılış: ${q.w}`;
+  fb.style.display='block';
+}
+function nextSpell(){ spellIdx++; if(spellIdx>=spellQ.length) startStage(4); else loadSpell(); }
+
+// ─── REPORT ───
+function buildReport(){
+  updateStage(4);
+  const now=new Date();
+  const dateStr=now.toLocaleDateString('tr-TR',{day:'2-digit',month:'long',year:'numeric'});
+  const timeStr=now.toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'});
+
+  const d=stageData;
+  const totC=d.mcq.correct+d.fill.correct+d.match.correct+d.spell.correct;
+  const totW=d.mcq.wrong+d.fill.wrong+d.match.wrong+d.spell.wrong;
+  const totQ=totC+totW;
+  const pct=Math.round((totC/totQ)*100);
+
+  // Emoji & title
+  const emoji=pct===100?'🏆':pct>=80?'🌟':pct>=60?'👍':'💪';
+  const title=pct===100?'Mükemmel! Tüm kelimeler öğrenildi!':pct>=80?'Harika iş! Neredeyse mükemmel!':pct>=60?'İyi gidiyorsun! Biraz daha pratik lazım.':'Daha fazla çalışmak gerekiyor!';
+  document.getElementById('rep-emoji').textContent=emoji;
+  document.getElementById('rep-title').textContent=title;
+  document.getElementById('rep-msg').textContent=`${totC} / ${totQ} soru doğru — Başarı oranı: %${pct}`;
+
+  // Stats
+  const stages=[['mcq','MCQ'],['fill','Boşluk'],['match','Eşleştirme'],['spell','Yazım']];
+  const statsEl=document.getElementById('rep-stats');
+  statsEl.innerHTML='';
+  stages.forEach(([key,label])=>{
+    const s=d[key]; const t=s.correct+s.wrong; const p=t>0?Math.round((s.correct/t)*100):0;
+    statsEl.innerHTML+=`<div class="stat-box"><div class="stat-num p">%${p}</div><div class="stat-lbl">${label}</div></div>`;
+  });
+
+  // Chips
+  const chipsEl=document.getElementById('rep-chips');
+  chipsEl.innerHTML='';
+  const allMissed=[...new Set([...d.mcq.missed,...d.fill.missed,...d.match.missed,...d.spell.missed])];
+  WORDS.forEach(item=>{
+    const chip=document.createElement('span');
+    chip.className='chip '+(allMissed.includes(item.w)?'fail':'ok');
+    chip.textContent=item.w;
+    chipsEl.appendChild(chip);
+  });
+
+  // Report text
+  const missedUniq=[...new Set([...d.mcq.missed,...d.fill.missed,...d.match.missed,...d.spell.missed])];
+  const okWords=WORDS.map(x=>x.w).filter(w=>!missedUniq.includes(w));
+  const report=`━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+📚 VOCABULARY PRACTICE RAPORU
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Tarih     : ${dateStr}, ${timeStr}
+Konu      : 20 Kelime (Unit Vocabulary)
+
+─── GENEL SONUÇ ─────────────
+Toplam Soru : ${totQ}
+Doğru       : ${totC}
+Yanlış      : ${totW}
+Başarı Oranı: %${pct}  ${emoji}
+
+─── ETKİNLİK DETAYI ─────────
+① Çoktan Seçmeli : %${Math.round((d.mcq.correct/(d.mcq.correct+d.mcq.wrong))*100)} (${d.mcq.correct}/${d.mcq.correct+d.mcq.wrong})
+② Boşluk Doldurma: %${Math.round((d.fill.correct/(d.fill.correct+d.fill.wrong))*100)} (${d.fill.correct}/${d.fill.correct+d.fill.wrong})
+③ Eşleştirme     : %${Math.round((d.match.correct/(d.match.correct+d.match.wrong+0.001))*100)} (${d.match.correct} eşleşme, ${d.match.wrong} hata)
+④ Yazım Testi    : %${Math.round((d.spell.correct/(d.spell.correct+d.spell.wrong))*100)} (${d.spell.correct}/${d.spell.correct+d.spell.wrong})
+
+─── SORUNLU KELİMELER ───────
+${missedUniq.length===0?'Yok — tüm kelimeler doğru! 🎉':missedUniq.join(', ')}
+
+─── DOĞRU KELİMELER ─────────
+${okWords.join(', ')}
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━`;
+  document.getElementById('rep-text').textContent=report;
+}
+
+function copyReport(){
+  const txt=document.getElementById('rep-text').textContent;
+  navigator.clipboard.writeText(txt).then(()=>{
+    const el=document.getElementById('copy-ok');
+    el.classList.add('show');
+    setTimeout(()=>el.classList.remove('show'),2500);
+  });
+}
+</script>
+</body>
+</html>
